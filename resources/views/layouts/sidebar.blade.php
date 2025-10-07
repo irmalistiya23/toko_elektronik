@@ -27,7 +27,7 @@
     <div class="sidebar" id="sidebar">
         <h5 class="sidebar-title">Toko Elektronik</h5>
 
-        {{-- Pilihan untuk admin --}}
+        {{-- Untuk admin --}}
         @if(Session::get('is_admin'))
             <a href="{{ route('dashboard') }}">
                 <i class="bi bi-speedometer2"></i>
@@ -45,16 +45,24 @@
                 <i class="bi bi-currency-dollar"></i>
                 <span class="menu-text">Transaksi</span>
             </a>
-            
-            <!-- Tombol Logout -->
-            <form method="POST" action="{{ route('logout') }}">
-                @csrf
-                <button type="submit" class="logout">
-                    <i class="bi bi-box-arrow-right"></i>
-                    <span class="menu-text">Logout</span>
-                </button>
-            </form> 
         @endif
+
+        {{-- Untuk user --}}
+        @if(Session::get('is_user'))
+            <a href="{{ route('user.barang') }}">
+                <i class="bi bi-box-seam"></i>
+                <span class="menu-text">Daftar Barang</span>
+            </a>
+        @endif
+
+        {{-- Tombol Logout --}}
+        <form method="POST" action="{{ route('logout') }}">
+            @csrf
+            <button type="submit" class="logout">
+                <i class="bi bi-box-arrow-right"></i>
+                <span class="menu-text">Logout</span>
+            </button>
+        </form> 
     </div>
 
     <!-- Konten utama -->

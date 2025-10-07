@@ -4,20 +4,34 @@
 <h1>Data Kategori</h1>
 
 @if(session('success'))
-    <div class="alert alert-success">{{ session('success') }}</div>
+    <div class="alert alert-success alert-dismissible fade show text-center" role="alert">
+        {{ session('success') }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
 @endif
+
 @if(session('error'))
-    <div class="alert alert-danger">{{ session('error') }}</div>
+    <div class="alert alert-danger alert-dismissible fade show text-center" role="alert">
+        {{ session('error') }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
 @endif
+
+<form method="GET" action="{{ route('kategori') }}" class="mb-3 d-flex">
+    <input type="text" name="search" class="form-control me-2" placeholder="Cari kategori atau deskripsi kategori..." value="{{ request('search') }}">
+    <button type="submit" class="btn btn-primary">Cari</button>
+</form>
 
 <!-- Tombol Tambah Kategori -->
-<button type="button" class="btn btn-primary mb-3" data-bs-toggle="modal" data-bs-target="#tambahKategoriModal">
-    + Tambah Kategori
-</button>
+<div class="text-end mb-3">
+    <button type="button" class="btn btn-primary mb-3" data-bs-toggle="modal" data-bs-target="#tambahKategoriModal">
+        + Tambah Kategori
+    </button>
+</div>
 
-<div class="table-wrapper">
-    <table id="kategori-table" class="display nowrap" style="width:100%">
-        <thead>
+<div class="table-responsive">
+    <table class="table table-bordered table-striped text-center align-middle">
+        <thead class="table-light">
             <tr>
                 <th>No</th>
                 <th>Nama Kategori</th>
@@ -26,24 +40,27 @@
             </tr>
         </thead>
         <tbody>
-        @foreach($kategoris as $kategori)
+        @forelse($kategoris as $kategori)
             <tr>
-                <td>{{ $loop->iteration }}</td>
+                <td>{{ $loop->iteration + ($kategoris->currentPage() - 1) * $kategoris->perPage() }}</td>
                 <td>{{ $kategori->nama_kategori }}</td>
                 <td>{{ $kategori->deskripsi }}</td>
                 <td>
-                    <button type="button" class="btn btn-edit" data-bs-toggle="modal" data-bs-target="#editModal{{ $kategori->id }}">
+                    <!-- Tombol Edit -->
+                    <button type="button" class="btn btn-warning btn-sm" data-bs-toggle="modal" data-bs-target="#editModal{{ $kategori->id }}">
                         Edit
                     </button>
+
+                    <!-- Tombol Hapus -->
                     <form action="{{ route('kategori.destroy', $kategori->id) }}" method="POST" style="display:inline;">
                         @csrf
                         @method('DELETE')
-                        <button type="submit" class="btn btn-hapus" onclick="return confirm('Yakin ingin menghapus kategori ini?')">Hapus</button>
+                        <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('Yakin ingin menghapus kategori ini?')">Hapus</button>
                     </form>
                 </td>
             </tr>
 
-            <!-- Modal Edit Kategori -->
+            <!-- Modal Edit -->
             <div class="modal fade" id="editModal{{ $kategori->id }}" tabindex="-1" aria-hidden="true">
                 <div class="modal-dialog">
                     <div class="modal-content">
@@ -72,13 +89,21 @@
                     </div>
                 </div>
             </div>
-
-        @endforeach
+        @empty
+            <tr>
+                <td colspan="4" class="text-center text-muted">Belum ada data kategori.</td>
+            </tr>
+        @endforelse
         </tbody>
     </table>
 </div>
 
-<!-- Modal Tambah Kategori (di luar loop) -->
+<!-- Pagination -->
+<div class="d-flex justify-content-center mt-3">
+    {{ $kategoris->links('pagination::bootstrap-5') }}
+</div>
+
+<!-- Modal Tambah Kategori -->
 <div class="modal fade" id="tambahKategoriModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
@@ -106,15 +131,4 @@
         </div>
     </div>
 </div>
-
-<script>
-$(document).ready(function() {
-    $('#kategori-table').DataTable({
-        responsive: true,
-        scrollX: true,
-        pageLength: 5,
-        lengthMenu: [5, 10, 25, 50],
-    });
-});
-</script>
 @endsection

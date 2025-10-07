@@ -29,7 +29,7 @@ body.login-page {
    CARD LOGIN (Glass Effect)
 ================================ */
 .login-card {
-    background: rgba(255, 255, 255, 0.6); /* transparan lembut */
+    background: rgba(255, 255, 255, 0.6);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
     border-radius: 20px;
@@ -57,7 +57,6 @@ body.login-page {
     background: rgba(255,255,255,0.8);
 }
 
-/* Input Fokus */
 .login-card .form-control:focus {
     border-color: #7aa6f9;
     box-shadow: 0 0 6px rgba(122,166,249,0.4);
@@ -74,6 +73,7 @@ body.login-page {
     width: 100%;
     font-size: 1.05rem;
     transition: all 0.3s;
+    border: none;
 }
 
 .login-card .btn:hover {
@@ -91,6 +91,23 @@ body.login-page {
     margin-bottom: 15px;
 }
 
+/* Bagian bawah */
+.login-card p {
+    text-align: center;
+    margin-top: 15px;
+    font-size: 0.95rem;
+}
+
+.login-card a {
+    color: #5c8de0;
+    font-weight: bold;
+    text-decoration: none;
+}
+
+.login-card a:hover {
+    text-decoration: underline;
+}
+
 @media (max-width: 450px) {
     .login-card {
         width: 90%;
@@ -103,23 +120,27 @@ body.login-page {
 
 <div class="login-card">
     <h3>Login</h3>
+
     @if($errors->any())
         <div class="alert alert-danger">
             {{ $errors->first() }}
         </div>
     @endif
+
     <form method="POST" action="{{ route('login.submit') }}">
         @csrf
         <div class="mb-3">
             <label>Username</label>
-            <input type="text" name="username" class="form-control" required>
+            <input type="text" name="username" placeholder="Username" class="form-control" required>
         </div>
         <div class="mb-3">
             <label>Password</label>
-            <input type="password" name="password" class="form-control" required>
+            <input type="password" name="password" placeholder="Password" class="form-control" required>
         </div>
         <button class="btn">Login</button>
     </form>
+
+    <p>Belum punya akun? <a href="{{ route('register') }}">Register di sini</a></p>
 </div>
 
 </body>

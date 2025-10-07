@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class Transaksi extends Model
 {
     protected $table = 'transaksi';
-    protected $fillable = ['barang_id', 'tanggal', 'jumlah', 'total_harga'];
+    protected $fillable = ['barang_id', 'tanggal', 'jumlah', 'total_harga', 'status'];
     public $timestamps = false;
 
     protected $casts = [
@@ -16,6 +16,6 @@ class Transaksi extends Model
 
     public function barang()
     {
-        return $this->belongsTo(Barang::class, 'barang_id');
+        return $this->belongsTo(Barang::class);
     }
 }

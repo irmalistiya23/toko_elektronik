@@ -15,6 +15,6 @@ class Kategori extends Model
 
     public function barangs()
     {
-        return $this->hasMany(Barang::class, 'kategori_id');
+        return $this->belongsTo(Barang::class, 'barang_id'); 
     }
 }

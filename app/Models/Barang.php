@@ -17,6 +17,6 @@ class Barang extends Model
 
     public function transaksis()
     {
-        return $this->hasMany(Transaksi::class, 'barang_id');
+        return $this->hasMany(Transaksi::class);
     }
 }

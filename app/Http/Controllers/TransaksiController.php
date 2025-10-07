@@ -5,93 +5,130 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\Transaksi;
 use App\Models\Barang;
-use App\Models\Kategori;
 
 class TransaksiController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $barangs = Barang::orderBy('nama_barang')->get();
-        $transaksis = Transaksi::with('barang')->get();
-        $kategoris = Kategori::all();
+        $query = Transaksi::with('barang'); // eager load relasi barang
+    
+        if ($request->has('search') && $request->search != '') {
+            $search = $request->search;
+    
+            $query->where(function($q) use ($search) {
+                // Search di tabel transaksi sendiri (tanggal)
+                $q->where('tanggal', 'like', "%{$search}%")
+                  // Search di relasi barang
+                  ->orWhereHas('barang', function($q2) use ($search) {
+                      $q2->where('nama_barang', 'like', "%{$search}%");
+                  });
+            });
+        }
+    
+        $transaksis = $query->orderBy('tanggal', 'desc')->paginate(8)->withQueryString(); 
 
-        return view('transaksi', compact('transaksis', 'barangs', 'kategoris'));
+        $barangs = Barang::all(); 
+    
+        return view('transaksi', compact('transaksis', 'barangs'));
     }
-
+    
     public function store(Request $request)
     {
+        // Validasi input
         $request->validate([
             'barang_id' => 'required|exists:barang,id',
             'tanggal' => 'required|date',
             'jumlah' => 'required|integer|min:1',
         ]);
 
+        // Ambil barang
         $barang = Barang::findOrFail($request->barang_id);
 
+        // Cek stok
         if ($request->jumlah > $barang->stok) {
-            return redirect()->back()->with('error', 'Stok tidak cukup.');
+            return redirect()->back()->with('error', 'Jumlah beli melebihi stok yang tersedia! Stok tersedia: '.$barang->stok);
         }
 
-        // Kurangi stok
-        $barang->stok -= $request->jumlah;
-        $barang->save();
+        // Hitung total harga
+        $total_harga = $barang->harga * $request->jumlah;
 
-        // Tambah transaksi
+        // Buat transaksi
         Transaksi::create([
             'barang_id' => $request->barang_id,
             'tanggal' => $request->tanggal,
             'jumlah' => $request->jumlah,
-            'total_harga' => $request->jumlah * $barang->harga,
+            'total_harga' => $total_harga,
         ]);
 
-        return redirect()->route('transaksi')->with('success', 'Transaksi berhasil ditambahkan.');
+        // Kurangi stok barang
+        $barang->stok -= $request->jumlah;
+        $barang->save();
+
+        return redirect()->back()->with('error', 'Tunggu Konfirmasi Admin!');
     }
 
     public function update(Request $request, $id)
     {
+        // Validasi input dasar
         $request->validate([
-            'barang_id' => 'required|exists:barang,id',
             'tanggal' => 'required|date',
             'jumlah' => 'required|integer|min:1',
         ]);
 
+        // Ambil transaksi
         $transaksi = Transaksi::findOrFail($id);
+        $barang = Barang::findOrFail($transaksi->barang_id);
 
-        // Kembalikan stok barang lama
-        $oldBarang = $transaksi->barang;
-        $oldBarang->stok += $transaksi->jumlah;
-        $oldBarang->save();
+        $maxStok = $barang->stok + $transaksi->jumlah;
 
-        // Kurangi stok barang baru
-        $newBarang = Barang::findOrFail($request->barang_id);
-        if ($request->jumlah > $newBarang->stok) {
-            return redirect()->back()->with('error', 'Stok tidak cukup.');
+        if ($request->jumlah > $maxStok) {
+            return redirect()->back()->with('error', 'Jumlah beli melebihi stok yang tersedia! Stok tersedia: '.$barang->stok);
         }
-        $newBarang->stok -= $request->jumlah;
-        $newBarang->save();
+
+        // Hitung total harga baru
+        $total_harga = $barang->harga * $request->jumlah;
 
         // Update transaksi
         $transaksi->update([
-            'barang_id' => $request->barang_id,
             'tanggal' => $request->tanggal,
             'jumlah' => $request->jumlah,
-            'total_harga' => $request->jumlah * $newBarang->harga,
+            'total_harga' => $total_harga,
         ]);
 
-        return redirect()->route('transaksi')->with('success', 'Transaksi berhasil diperbarui.');
+        // Update stok barang
+        $barang->stok = $maxStok - $request->jumlah;
+        $barang->save();
+
+        return redirect()->back()->with('success', 'Transaksi berhasil diperbarui!');
     }
 
     public function destroy($id)
     {
         $transaksi = Transaksi::findOrFail($id);
-        $barang = $transaksi->barang;
-
-        // Kembalikan stok barang
-        $barang->stok += $transaksi->jumlah;
-        $barang->save();
-
         $transaksi->delete();
 
-        return redirect()->route('transaksi')->with('success', 'Transaksi berhasil dihapus.');
+        return redirect()->back()->with('success', 'Transaksi berhasil dihapus!');
     }
+
+    public function accept($id)
+    {
+        $transaksi = Transaksi::findOrFail($id);
+        $transaksi->status = 'accepted';
+        $transaksi->save();
+    
+        session()->push('notif', "Pesanan {$transaksi->barang->nama_barang} diterima. Tunggu kedatangannya!");
+    
+        return redirect()->back()->with('success', 'Transaksi diterima.');
+    }
+    
+    public function reject($id)
+    {
+        $transaksi = Transaksi::findOrFail($id);
+        $transaksi->status = 'rejected';
+        $transaksi->save();
+    
+        session()->push('notif', "Pesanan {$transaksi->barang->nama_barang} ditolak.");
+    
+        return redirect()->back()->with('error', 'Transaksi ditolak.');
+    }    
 }

@@ -253,3 +253,36 @@ form .logout:hover {
     background-color: #F44336;
     transform: scale(1.05);
 }
+
+.barang-card {
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    padding: 15px;
+    max-width: 300px;
+    margin: 10px auto;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    background-color: #fff;
+}
+
+/* =========================================
+   DETAIL BUTTON
+========================================= */
+.detail-barang {
+    padding: 45px;
+}
+
+.detail-barang h4 {
+    font-size: 1.3em;
+    color: #333;
+}
+
+.detail-barang p {
+    margin: 4px 0;
+    color: #555;
+}
+
+.detail-barang .harga {
+    font-weight: bold;
+    color: #e74c3c; /* merah supaya harga terlihat */
+    font-size: 1.2em;
+}
